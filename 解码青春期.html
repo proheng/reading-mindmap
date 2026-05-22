@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>《解码青春期》交互脑图</title>
+  <style>
+    :root {
+      --ink: #16202a;
+      --muted: #66707b;
+      --line: #d6dde2;
+      --paper: #fbfaf7;
+      --panel: #ffffff;
+      --blue: #2f6f9f;
+      --green: #2f7d5b;
+      --red: #ad4d45;
+      --gold: #b07928;
+      --teal: #257c83;
+      --violet: #6d5c99;
+      --shadow: 0 18px 60px rgba(27, 39, 49, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.78), rgba(251,250,247,.94)),
+        repeating-linear-gradient(90deg, rgba(22,32,42,.035) 0 1px, transparent 1px 80px),
+        repeating-linear-gradient(0deg, rgba(22,32,42,.03) 0 1px, transparent 1px 80px),
+        var(--paper);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      min-height: 100vh;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 390px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      padding: 12px 18px;
+      background: rgba(251, 250, 247, .86);
+      border-bottom: 1px solid rgba(214,221,226,.7);
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .keyword-select {
+      width: min(34vw, 340px);
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      font-size: 14px;
+    }
+
+    button {
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover { border-color: #9aa8b2; }
+
+    main {
+      position: relative;
+      min-width: 0;
+      padding-top: 68px;
+      overflow: hidden;
+    }
+
+    #canvasWrap {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 68px);
+      overflow: auto;
+      cursor: grab;
+    }
+
+    #canvasWrap.dragging { cursor: grabbing; }
+
+    svg {
+      display: block;
+      width: 2400px;
+      height: 1700px;
+    }
+
+    .link {
+      fill: none;
+      stroke: rgba(89, 103, 115, .32);
+      stroke-width: 2;
+    }
+
+    .node-card {
+      cursor: pointer;
+      filter: drop-shadow(0 8px 16px rgba(22,32,42,.10));
+    }
+
+    .node-card.dragging {
+      cursor: grabbing;
+    }
+
+    .node-card rect {
+      stroke: rgba(22,32,42,.12);
+      stroke-width: 1;
+    }
+
+    .node-card text {
+      fill: #18232e;
+      font-size: 14px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .node-card .meta {
+      fill: rgba(22,32,42,.66);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .node-card.active rect {
+      stroke: #1c4f75;
+      stroke-width: 3;
+    }
+
+    .node-card.dimmed {
+      opacity: .24;
+    }
+
+    .node-card.match rect {
+      stroke: #c77213;
+      stroke-width: 3;
+    }
+
+    .collapse-dot {
+      fill: #fff;
+      stroke: rgba(22,32,42,.24);
+      stroke-width: 1.5;
+    }
+
+    .toggle-button {
+      cursor: pointer;
+      pointer-events: all;
+    }
+
+    .toggle-hit {
+      fill: transparent;
+      pointer-events: all;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      padding: 18px;
+      background: rgba(255,255,255,.9);
+      border-left: 1px solid var(--line);
+      box-shadow: -12px 0 40px rgba(27, 39, 49, .06);
+    }
+
+    .detail {
+      display: grid;
+      gap: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #eef5f2;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .detail h2 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.16;
+      letter-spacing: 0;
+    }
+
+    .detail .summary {
+      margin: 0;
+      color: #3d4852;
+      line-height: 1.72;
+      font-size: 15px;
+    }
+
+    .section-title {
+      margin: 12px 0 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    li {
+      margin: 7px 0;
+      line-height: 1.55;
+    }
+
+    blockquote {
+      margin: 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--gold);
+      background: #fff7e8;
+      border-radius: 0 8px 8px 0;
+      line-height: 1.65;
+      color: #3d3325;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      height: auto;
+      background: #fff;
+      color: #384653;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: #91a6b4;
+      background: #f5f9fb;
+    }
+
+    .legend {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 4;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 430px);
+      padding: 10px;
+      background: rgba(255,255,255,.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #46515c;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      header { right: 0; flex-wrap: wrap; }
+      main { padding-top: 116px; }
+      #canvasWrap { height: 58vh; }
+      aside {
+        position: relative;
+        height: auto;
+        min-height: 42vh;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+      .toolbar { width: 100%; margin-left: 0; }
+      .keyword-select { width: 100%; }
+      .legend { position: static; max-width: none; margin: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main>
+      <header>
+        <div>
+          <h1>《解码青春期》脑图</h1>
+        </div>
+        <div class="toolbar">
+          <select id="keywordSelect" class="keyword-select" aria-label="选择关键词">
+            <option value="">选择关键词</option>
+          </select>
+          <button id="expandAll">展开</button>
+          <button id="collapseAll">收起</button>
+          <button id="resetView">居中</button>
+          <button id="resetLayout">重置布局</button>
+        </div>
+      </header>
+      <div id="canvasWrap">
+        <svg id="map" role="img" aria-label="解码青春期交互脑图"></svg>
+      </div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#dcecf7"></i>中心主题</span>
+        <span><i class="swatch" style="background:#dff0e6"></i>第一级</span>
+        <span><i class="swatch" style="background:#faedd5"></i>第二级</span>
+        <span><i class="swatch" style="background:#f5dfdb"></i>第三级</span>
+        <span><i class="swatch" style="background:#e7e3f2"></i>更深层</span>
+      </div>
+    </main>
+    <aside>
+      <article id="detail" class="detail"></article>
+    </aside>
+  </div>
+
+  <script>
+    const levelColors = ["#dcecf7", "#dff0e6", "#faedd5", "#f5dfdb", "#e7e3f2"];
+
+    function colorForLevel(depth) {
+      return levelColors[Math.min(depth, levelColors.length - 1)];
+    }
+
+    const data = {
+      id: "root",
+      title: "解码青春期",
+      tag: "中心主题",
+      type: "core",
+      summary: "乔希·西普把青春期孩子看作“机会”而不是“麻烦”。全书给父母和教育者三件工具：先调整成人自己的思维模式，再按年龄阶段诊断孩子需求，最后用具体脚本处理真实挑战。",
+      bullets: [
+        "核心公式：稳定、忠诚、支持性的成人关系，是孩子获得韧性的关键条件。",
+        "父母的目标不是继续控制孩子，而是训练孩子走向自我管理。",
+        "青春期不是一次谈话、一次惩罚或一个技巧能解决的事，而是一段持续陪伴与反复训练。"
+      ],
+      quotes: [
+        "“我们不把你看成一个难题，我们把你看作一个机会。”",
+        "“每个孩子距离成功，只差一个关心他的成年人。”"
+      ],
+      children: [
+        {
+          id: "book-info",
+          title: "书籍信息与适合人群",
+          tag: "导读",
+          type: "neutral",
+          summary: "《解码青春期》面向家有11~18岁孩子的父母、老师、教练和其他关爱青少年的成年人。它的优势是作者亲身经历强、案例具体、策略实用；局限是案例多来自美国文化，对中国家庭最关心的学业压力着墨相对少。",
+          bullets: [
+            "作者：[美] 乔希·西普，一位从问题少年成长为青少年励志专家的实践者。",
+            "主题：洞悉青少年心理和行为，并用科学、具体的方法引导。",
+            "适合：希望理解孩子行为背后动因、改善亲子关系的家长和教育者。",
+            "核心判断：永远视孩子为机会，而不是麻烦。"
+          ]
+        },
+        {
+          id: "origin",
+          title: "罗德尼故事",
+          tag: "序言",
+          type: "core",
+          summary: "作者少年时期被多个寄养家庭放弃，故意闯祸、偷窃、篡改成绩、酒后驾车，直到养父罗德尼持续留下来，用坚定和爱让他相信自己还有可能。",
+          bullets: [
+            "孩子说不出来的恐惧、孤独和不信任，常常会在行动中体现出来。",
+            "罗德尼没有立刻替作者收拾后果：他让作者在监狱过夜，第二天再保释，这是“让失败成为学习”。",
+            "真正改变作者的不是技巧，而是罗德尼始终如一地看见他的潜能。"
+          ],
+          quotes: [
+            "“孩子说不出来的东西，会在他们的行动中体现出来。”",
+            "“对孩子来说，生活在一个他们不相信会有成人来照顾他们的世界太苦了。”"
+          ],
+          children: [
+            {
+              id: "rodney-research",
+              title: "研究依据",
+              tag: "韧性",
+              type: "support",
+              summary: "哈佛儿童发展中心关于适应力的研究指出，适应力强的孩子至少拥有一种稳定、忠诚、支持性的成人关系。",
+              bullets: [
+                "关系能减少成长中的干扰，提供保护与及时回应。",
+                "关系也帮助孩子发展计划、监督、调控等关键能力。"
+              ]
+            },
+            {
+              id: "book-goal",
+              title: "本书目标",
+              tag: "希望 + 策略",
+              type: "action",
+              summary: "不是只讲理念，而是给父母可操作的方法：转变思维、理解阶段、处理挑战。",
+              bullets: [
+                "第一部分：三种关键思维模式。",
+                "第二部分：11~18岁的阶段诊断。",
+                "第三部分：沟通、尴尬话题和风险行为的应对手册。"
+              ]
+            }
+          ]
+        },
+        {
+          id: "mindsets",
+          title: "三种关键思维模式",
+          tag: "第一部分",
+          type: "core",
+          summary: "成人先改变自己的定位：孩子比表面更需要你；旧规则失效后要从管制员变教练；你也需要帮助。",
+          children: [
+            {
+              id: "need-you",
+              title: "青少年比看起来更需要你",
+              tag: "陪伴",
+              type: "action",
+              summary: "孩子的推开、试探、翻白眼，有时像过山车上的压杆测试：他们在确认成人是否可靠。",
+              bullets: [
+                "青少年获得的内在和外在资产越多，成功机会越大。",
+                "外在资产：家人支持、为他人服务、明确界限、有效利用时间。",
+                "内在资产：努力学习、诚实正直、计划决策、积极态度。",
+                "父母要增加高质量共处时间，不能在孩子最需要安全感时抽身。"
+              ],
+              quotes: [
+                "“如果把青春期比作过山车，而你就是大腿压杆呢？”",
+                "“取消约定比压根不约更糟糕。”"
+              ],
+              children: [
+                { id: "time", title: "专属时间", tag: "训练", type: "action", summary: "每月或每周固定一段一对一时间，提前写进日历，像重要会议一样保护。", bullets: ["安排专属时间。", "绝不轻易取消。", "做双方都喜欢的事。", "预料到一开始不顺利，把它当训练。"] },
+                { id: "show-up", title: "出现的力量", tag: "关系", type: "action", summary: "反复出现是在告诉孩子：我在意你，我愿意为你挤出时间。", bullets: ["很多重要时刻无法预约，只会在充裕陪伴中偶然发生。", "不要把孩子的冷淡误读成不需要。"] }
+              ]
+            },
+            {
+              id: "coach",
+              title: "游戏规则变了，你也得变",
+              tag: "从管制员到教练",
+              type: "core",
+              summary: "10岁前父母像空中交通管制员，青春期后要逐渐转为教练：保留权威，但改变行使权威的方式。",
+              bullets: [
+                "旧角色：控制生活细节，提供保护和哺育环境。",
+                "新角色：训练技能，提供实践，让孩子为独立做准备。",
+                "父母仍有权威，但更依赖信任、影响、书面约定、价值观。"
+              ],
+              quotes: [
+                "“要么你牢牢地管着他们，要么让他们自己成长，但是，两者不能兼得。”"
+              ],
+              children: [
+                { id: "coach-traits", title: "伟大教练三特质", tag: "原则", type: "action", summary: "伟大的教练重视性格、敢谈毁灭性失败、用价值观而非情绪管教。", bullets: ["关注个性发展，而不是只盯结果。", "故意讨论毁灭性失败：毒品、危险驾驶、辍学、过早婚育等。", "规则与后果应源自清晰价值观，而不是父母当下情绪。"] },
+                { id: "coach-flow", title: "赛前 / 赛中 / 赛后", tag: "方法", type: "action", summary: "像教练一样工作：赛前排练，比赛中放手，赛后回顾。", bullets: ["赛前：预演孩子可能遇到的真实情境。", "赛中：允许孩子在可承受范围内自己实践。", "赛后：讨论发生了什么、学到了什么、下次怎么做。"] },
+                { id: "failure", title: "当孩子失败", tag: "边界", type: "risk", summary: "不要急着从失败中保释孩子，也不要用羞辱替代引导。让失败有后果，也有复盘和支持。", bullets: ["区分可学习失败与毁灭性失败。", "让孩子承担自然后果。", "用复盘帮助孩子建立自我管理能力。"] }
+              ]
+            },
+            {
+              id: "help",
+              title: "你也需要帮助",
+              tag: "谦逊",
+              type: "support",
+              summary: "父母不是全能者。承认局限、处理自己的创伤和陷阱，反而更容易赢得青少年的信任。",
+              bullets: [
+                "傲慢不是自信，而是拒绝承认现实。",
+                "谦逊不是软弱，而是敢于面对自己的问题。",
+                "父母变得更好，孩子和家庭都会受益。"
+              ],
+              quotes: ["“谦逊并不意味着你很软弱，它意味着你很勇敢。”"],
+              children: [
+                { id: "traps", title: "四种父母陷阱", tag: "自查", type: "risk", summary: "舒适、认可、控制、成就四种陷阱都会以不同方式伤害孩子。", bullets: ["舒适陷阱：不管不问，传递“你不重要”。", "认可陷阱：只鼓励不对抗，回避房间里的大问题。", "控制陷阱：替孩子做决定，传递“你应对不了生活”。", "成就陷阱：只看表现，传递“你永远不够好”。"] },
+                { id: "humility-road", title: "通往谦逊的三步", tag: "支持系统", type: "support", summary: "向专业人士请教，和好朋友交心，组建顾问团。", bullets: ["咨询不是失败，而是愿意理解自己的勇气。", "亲密朋友能帮助你从孤立和伪装中出来。", "顾问团可以很小，但应由你尊重、经验更丰富的人组成。"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ages",
+          title: "青春期六个阶段",
+          tag: "第二部分",
+          type: "age",
+          summary: "不同年龄段孩子的问题意识、生活焦点和成人角色不同。准确诊断阶段，比泛泛讲道理更有效。",
+          bullets: [
+            "核心诊断问题：这个年龄的孩子最在意什么？最需要成人提供什么？",
+            "越往后，父母越要多问问题、多给选择，并逐步移交自由。"
+          ],
+          children: [
+            { id: "age-11", title: "11~12岁", tag: "谁喜欢我？", type: "age", summary: "天真、多变、缺乏安全感。生活焦点是被接受，成人作用是提供保障。", bullets: ["多鼓励，每天说具体鼓励的话。", "抓住接送路上的闲聊机会。", "一起制定清晰且被认可的规则。", "尊重前提下密切关注行踪。", "指出孩子独特之处，帮助建立身份感。"], quotes: ["“孩子的思维比较机械，因此替他们连接生活的节点。”"] },
+            { id: "age-12", title: "12~14岁", tag: "我是谁？", type: "age", summary: "好奇、易怒、不稳定。生活焦点是寻求自我，成人作用是肯定正在显露的长处。", bullets: ["帮助孩子辨认兴趣、能力和价值观。", "指出错误观念，但不要把探索视为敌人。", "媒体、同伴和网络都在塑造身份，成人要提供更稳定的镜子。"] },
+            { id: "age-14", title: "14~15岁", tag: "我属于哪里？", type: "age", summary: "合群、冲动、喜欢寻根问底。朋友影响力显著增强，成人要了解孩子的圈子。", bullets: ["重点发展健康友情。", "教孩子成为好朋友：主动、真诚、宽容。", "必要时慎重使用否决权。", "扩大可信成人圈，让孩子获得更多好影响。"] },
+            { id: "age-15", title: "15~16岁", tag: "为什么我不能？", type: "age", summary: "叛逆、冒险、勇于尝试。生活焦点是追寻自由，成人作用是帮助孩子树立价值观。", bullets: ["主动争取信任，即使孩子把你推开。", "始终如一地说明期待和后果。", "谈论恋爱和情感问题。", "寻找安全的冒险机会释放能量。", "这是抑郁和自杀风险需要额外留意的年龄段。"] },
+            { id: "age-16", title: "16~17岁", tag: "如何变得重要？", type: "age", summary: "标新立异、理想化、不切实际。生活焦点是卓尔不同，成人作用是帮助培养才能。", bullets: ["识别孩子独特的才能和性格特征。", "让其他可信成人参与观察和支持。", "用“这不像你自己”连接孩子的行为与其价值观。", "不要轻易扼杀梦想，哪怕它看起来不现实。"] },
+            { id: "age-17", title: "17~18岁", tag: "我将来做什么？", type: "age", summary: "关注未来、积极主动，也畏惧未来。成人作用是帮助孩子做出积极、实际的选择。", bullets: ["告诉孩子不必现在弄明白整个人生。", "帮助确定最初几步，而不是一次性规划全部未来。", "讨论职业兴趣并设计小测试。", "不要急着帮孩子摆脱困境，让他们练习改正错误。", "在他们吃力的方面继续提供建议。"] }
+          ]
+        },
+        {
+          id: "challenges",
+          title: "常见挑战处理手册",
+          tag: "第三部分",
+          type: "risk",
+          summary: "这一部分像一本“食谱”：遇到具体问题时翻到对应章节，用目标、预期反应和步骤来处理。",
+          children: [
+            {
+              id: "relationship",
+              title: "关系与沟通",
+              tag: "少唠叨，多结构",
+              type: "talk",
+              summary: "目标是让孩子承担责任、尊重边界，同时愿意亲近你、受你影响。",
+              children: [
+                { id: "apology", title: "学会道歉", tag: "责任", type: "talk", summary: "孩子拒不认错常常源自害怕和不安全感。父母要帮助他们区分原因和借口，练习体谅、自评、补救。", bullets: ["问：到底发生了什么？对方为什么会生气？如果换成你会怎样？", "即使只有5%的错，也为自己的5%承担100%责任。", "道歉是孩子的责任，对方是否接受是对方的事。"], quotes: ["“道歉比不道歉需要更大的勇气和力量。”"], children: [
+                  { id: "apology-steps", title: "有效道歉七步", tag: "模板", type: "action", summary: "写下来能帮助孩子组织语言，避免紧张漏掉关键内容。", bullets: ["表明道歉意图。", "明确描述冒犯时刻。", "尝试从对方角度看问题。", "用“因为”而不是“如果”。", "提出明确改变计划。", "请求对方保持耐心。", "肯定对方和关系的重要性。"] }
+                ] },
+                { id: "trust", title: "辜负信任", tag: "重建", type: "risk", summary: "当孩子故意违反规则时，父母要先平息怒气，把事件当作理解孩子内心和训练自我管理的机会。", bullets: ["孩子撒谎常见原因：自我保护，或害怕让你失望。", "先说“我需要几分钟想一想”，避免情绪接管。", "展示脆弱和真实担忧，再提出重建信任的具体计划。"] },
+                { id: "family-rules", title: "成文家规", tag: "边界", type: "action", summary: "家规用白纸黑字把价值观、特权、规矩和后果写清楚，减少临场争吵和情绪化惩罚。", bullets: ["在心平气和时制定，而不是争吵后制定。", "和孩子一起写，先听孩子想要什么特权。", "规矩、惩罚和赢回特权的方式都要具体。", "所有相关的人签名。", "坚决执行，成人也遵守约定。"] },
+                { id: "notebook", title: "笔记本交流", tag: "连接", type: "talk", summary: "有些话当面说很难，写下来更容易。笔记本不是训斥工具，而是关系通道。", bullets: ["买一本专用笔记本。", "写开篇便条说明用途和爱。", "用问题开启对话：担心、压力、老师、朋友、童年回忆等。", "放在孩子床上或明显位置，来回传递。"] }
+              ]
+            },
+            {
+              id: "hard-talks",
+              title: "艰难且尴尬的谈话",
+              tag: "持续对话",
+              type: "talk",
+              summary: "性、死亡、咨询等话题越回避，孩子越会从不可靠渠道寻找答案。重点是可持续、可承受、可信赖。",
+              children: [
+                { id: "sex", title: "谈论性", tag: "边界与背景", type: "talk", summary: "这不是一次谈话，而是多次对话。目标是帮助孩子在性欲、关系、边界和价值观上获得安全可靠的成人引导。", bullets: ["理想起点常在10~11岁左右。", "以孩子的问题为重心，避免独白式说教。", "用他人例子、影视新闻和同伴话题降低压力。", "注意语气，严厉和羞辱会损失影响力。", "承认自己的弱点，但不过度分享细节。"] },
+                { id: "death", title: "谈论死亡", tag: "悲伤", type: "support", summary: "死亡没有统一的正常反应。父母要随叫随到，不强迫孩子用某种方式悲伤。", bullets: ["有的孩子需要照常上课，有的孩子做不到，都可能是正常的。", "允许孩子无助，也承认你回答不了所有问题。", "不要说“别想了”，也不要强迫立刻开口。", "观察孩子需要独处、陪伴、分散注意力还是专业帮助。"] },
+                { id: "therapy", title: "说服孩子求助", tag: "专业支持", type: "support", summary: "咨询需要用勇气对抗羞耻。父母要示范承认弱点，并让孩子拥有选择咨询师的参与感。", bullets: ["抛弃羞耻感：咨询是诚实和勇敢。", "和孩子一起找咨询师，并给孩子否决权。", "提前说明前几次可能更难受，那可能是处理开始了。", "约定尝试几次，再评估是否继续。", "优先找有执照、擅长青少年问题的人。"] }
+              ]
+            },
+            {
+              id: "danger",
+              title: "危险或令人不安的行为",
+              tag: "警觉 + 介入",
+              type: "risk",
+              summary: "当孩子出现风险行为时，成人要既不轻描淡写，也不被恐惧带走。先识别警告信号，再决定是否需要专业介入。",
+              children: [
+                { id: "warning", title: "七个警告信号", tag: "检查表", type: "risk", summary: "这些信号说明孩子可能正在承受自己处理不了的复杂问题。", bullets: ["睡眠突然明显变化。", "吃饭习惯突然明显变化。", "注意力突然难以集中。", "成绩突然下降。", "比往常更易怒。", "日常生活路线或时间快速变化。", "社交圈快速变化。"] },
+                { id: "eating", title: "饮食失调担忧", tag: "身体形象", type: "risk", summary: "青春期身体变化、学业家庭压力和媒体审美会共同提高饮食失调风险。父母要示范健康饮食，营造重内在不重外表的环境。", bullets: ["帮助孩子理解吃东西有营养和快乐两种目的。", "警惕节食、催吐、滥用泻药、过度关注体重等行为。", "避免把孩子价值和外貌、体重绑定。"] },
+                { id: "teacher", title: "应对困难老师", tag: "冲突消解", type: "talk", summary: "面对没条理、不公平或刻薄的老师，重点是训练孩子成熟表达，而不是由父母直接冲上去接管。", bullets: ["老师没准备好：请孩子私下约见，询问学习目标和考核方式。", "老师不公平：先承认规则，再用“我”的陈述解释事实。", "老师刻薄：孩子先承担自己的责任，请求私下面谈。"] },
+                { id: "bullying", title: "对付欺凌者", tag: "韧性", type: "risk", summary: "除了争取安全环境，还要帮助孩子磨炼韧性。关键是相信孩子，不责备受害者，并在威胁人身安全时立刻介入。", bullets: ["欺凌是故意、反复、力量不平衡下发生的攻击。", "孩子首先想知道：你是否站在他这边。", "教孩子把认识他的人的声音调高，把攻击者的声音调低。", "出现人身伤害威胁时报警并报告学校。", "必要时建议咨询，提供家庭之外的支持。"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "practical",
+          title: "可立即使用的工具",
+          tag: "清单",
+          type: "action",
+          summary: "把书中的技巧压缩成可执行清单，方便在真实家庭场景中使用。",
+          children: [
+            { id: "teen-brain", title: "理解青春期大脑", tag: "发育规律", type: "support", summary: "青春期大脑像在大装修：负责冲动和奖励的系统已经很活跃，负责计划、控制和后果评估的前额皮质还在成熟。很多情绪爆发不是单纯“故意作对”，而是能力仍在建设。", bullets: ["风险感知下降，奖励和同伴反馈更有吸引力。", "叛逆常常是在寻找身份认同，宣告“我正在独立”。", "成人要提供稳定边界和复盘训练，而不是只靠即时压制。"] },
+            { id: "three-needs", title: "三个核心需求", tag: "重要 / 归属 / 安全", type: "core", summary: "青春期孩子需要感到自己重要、属于这个家，并且生活有稳定可预测的边界。", bullets: ["重要感：肯定孩子的存在，而不只是表现。", "归属感：无论成功失败，这里永远是家。", "安全感：规则清晰一致，爱不随表现撤回。"] },
+            { id: "internet", title: "网络原则", tag: "祖母批准过滤器", type: "talk", summary: "互联网会永久记录孩子的错误，父母要帮助孩子在发布前增加一个判断步骤。", bullets: ["这是真的吗？", "这是出于善意吗？", "这有必要吗？"], quotes: ["“互联网会把他们所犯的错误全部记录下来。”"] },
+            { id: "questions", title: "好问题库", tag: "多问少审", type: "talk", summary: "避免以“为什么”开头造成审问感，先承认情绪，再询问发生了什么。", bullets: ["“这学期学习怎么样？有什么特别挑战吗？”", "“听起来你很受伤和困惑，能告诉我发生了什么吗？”", "“现在回头看，你原本可以怎么做得更好？”"] },
+            { id: "future", title: "放眼未来", tag: "影响力", type: "support", summary: "青春期是马拉松，不是百米冲刺。18岁后控制力会迅速下降，但影响力会继续存在。", bullets: ["现在种下爱、尊重和信任。", "问自己：孩子成年后，会把我记成警察，还是教练？"] }
+          ]
+        },
+        {
+          id: "ending",
+          title: "结语：你的声音很重要",
+          tag: "继续唱",
+          type: "support",
+          summary: "青春期孩子可能用翻白眼、叹气、攻击性语言让父母误以为自己不重要。但书的结论相反：你的声音依然是他们生命中最重要的声音之一。",
+          bullets: [
+            "不要把“走开”的表面信号误读为“我不需要你”。",
+            "做父母常常吃力不讨好，但爱本来就是持续在场。",
+            "继续陪伴、继续发声、继续成为那个稳定的大人。"
+          ],
+          quotes: ["“你的声音依然是他们生命中最重要的声音。”"]
+        }
+      ]
+    };
+
+    const svg = document.querySelector("#map");
+    const wrap = document.querySelector("#canvasWrap");
+    const detail = document.querySelector("#detail");
+    const keywordSelect = document.querySelector("#keywordSelect");
+    const state = {
+      activeId: "root",
+      collapsed: new Set(["origin", "need-you", "coach", "help", "relationship", "hard-talks", "danger", "practical"]),
+      keyword: ""
+    };
+    const keywordOptions = [
+      { key: "presence", label: "陪伴与安全感", terms: ["陪伴", "安全感", "出现", "专属时间", "归属", "重要感", "需要你"] },
+      { key: "coach", label: "从管制员到教练", terms: ["教练", "管制员", "赛前", "赛中", "赛后", "价值观", "失败"] },
+      { key: "ages", label: "年龄阶段", terms: ["11~12", "12~14", "14~15", "15~16", "16~17", "17~18", "阶段", "未来"] },
+      { key: "communication", label: "沟通与提问", terms: ["沟通", "问题", "笔记本", "倾听", "少审", "好问题"] },
+      { key: "apology", label: "道歉与修复关系", terms: ["道歉", "歉意", "补救", "责任", "有效道歉"] },
+      { key: "rules", label: "规则、边界、家规", terms: ["规则", "边界", "家规", "特权", "后果", "惩罚"] },
+      { key: "risk", label: "风险与警告信号", terms: ["风险", "警告", "睡眠", "成绩", "易怒", "社交圈", "饮食失调"] },
+      { key: "bullying", label: "欺凌与韧性", terms: ["欺凌", "韧性", "声音", "威胁", "站在他这边"] },
+      { key: "internet", label: "网络与社交媒体", terms: ["网络", "互联网", "发布", "永久记录", "祖母批准"] },
+      { key: "hard-talks", label: "性、死亡、咨询", terms: ["谈论性", "死亡", "咨询", "求助", "专业支持", "尴尬"] },
+      { key: "parents", label: "父母自查与陷阱", terms: ["陷阱", "谦逊", "舒适", "认可", "控制", "成就", "顾问团"] },
+      { key: "future", label: "未来、独立、影响力", terms: ["未来", "独立", "影响力", "选择", "自由", "毕业"] }
+    ];
+    const POSITION_STORAGE_KEY = "decode-adolescence-mindmap-positions";
+    let manualPositions = loadManualPositions();
+    let draggedNodeId = null;
+    let activeNodeDrag = null;
+    let visibleNodePositions = {};
+    let transientPositions = null;
+    let protectedPositionIds = new Set();
+
+    function loadManualPositions() {
+      try {
+        return JSON.parse(localStorage.getItem(POSITION_STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveManualPositions() {
+      localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(manualPositions));
+    }
+
+    function walk(node, fn, parent = null, depth = 0) {
+      fn(node, parent, depth);
+      (node.children || []).forEach(child => walk(child, fn, node, depth + 1));
+    }
+
+    function findNode(id) {
+      let found = null;
+      walk(data, node => { if (node.id === id) found = node; });
+      return found;
+    }
+
+    function findParent(id) {
+      let found = null;
+      walk(data, (node, parent) => {
+        if (node.id === id) found = parent;
+      });
+      return found;
+    }
+
+    function ancestorIds(id) {
+      const ids = [];
+      function visit(node, parents = []) {
+        if (node.id === id) {
+          ids.push(...parents.map(parent => parent.id));
+          return true;
+        }
+        return (node.children || []).some(child => visit(child, [...parents, node]));
+      }
+      visit(data);
+      return ids;
+    }
+
+    function getActiveKeyword() {
+      return keywordOptions.find(option => option.key === state.keyword) || null;
+    }
+
+    function nodeText(node) {
+      return [node.title, node.tag, node.summary, ...(node.bullets || []), ...(node.quotes || [])].join(" ").toLowerCase();
+    }
+
+    function getKeywordMatches(keyword = getActiveKeyword()) {
+      if (!keyword) return [];
+      const matches = [];
+      walk(data, node => {
+        const hay = nodeText(node);
+        if (keyword.terms.some(term => hay.includes(term.toLowerCase()))) matches.push(node);
+      });
+      return matches;
+    }
+
+    function collapseToFirstLevel() {
+      const collapsed = new Set();
+      (data.children || []).forEach(node => {
+        if (node.children && node.children.length) collapsed.add(node.id);
+      });
+      return collapsed;
+    }
+
+    function visibleTree(node, depth = 0) {
+      const copy = { ...node, depth };
+      if (!state.collapsed.has(node.id)) {
+        copy.children = (node.children || []).map(child => visibleTree(child, depth + 1));
+      } else {
+        copy.children = [];
+      }
+      return copy;
+    }
+
+    function measure(title, depth) {
+      const chars = Array.from(title).length;
+      const w = Math.max(depth === 0 ? 180 : 142, Math.min(260, chars * 15 + 34));
+      return { w, h: depth === 0 ? 70 : 58 };
+    }
+
+    function layout(root) {
+      const left = [];
+      const right = [];
+      (root.children || []).forEach((child, index) => (index % 2 ? left : right).push(child));
+      const nodes = [];
+      const links = [];
+      const center = { x: 1180, y: 790 };
+      root.x = center.x;
+      root.y = center.y;
+      root.side = "center";
+      nodes.push(root);
+
+      placeSide(right, 1);
+      placeSide(left, -1);
+
+      function subtreeHeight(node) {
+        const own = measure(node.title, node.depth).h;
+        if (!node.children || node.children.length === 0) return own + 16;
+        const childGap = node.children.length > 2 ? 12 : 18;
+        const childrenHeight = node.children.reduce((sum, child) => sum + subtreeHeight(child), 0) + childGap * (node.children.length - 1);
+        return Math.max(own + 18, childrenHeight);
+      }
+
+      function placeSide(items, side) {
+        const sideGap = items.length > 3 ? 18 : 26;
+        const total = items.reduce((sum, child) => sum + subtreeHeight(child), 0) + sideGap * Math.max(0, items.length - 1);
+        let cursor = center.y - total / 2;
+        items.forEach(child => {
+          const span = subtreeHeight(child);
+          placeNode(child, root, 1, side, cursor + span / 2);
+          cursor += span + sideGap;
+        });
+      }
+
+      function placeNode(node, parent, depth, side, y) {
+        const parentSize = measure(parent.title, parent.depth);
+        const nodeSize = measure(node.title, node.depth);
+        const branchIsSmall = !node.children || node.children.length <= 1;
+        const xGap = depth === 1 ? 68 : branchIsSmall ? 42 : 54;
+        node.x = parent.x + side * (parentSize.w / 2 + nodeSize.w / 2 + xGap);
+        node.y = y;
+        node.side = side;
+        nodes.push(node);
+        links.push({ source: parent, target: node });
+        if (!node.children || node.children.length === 0) return;
+        const childGap = node.children.length > 2 ? 12 : 18;
+        const blockHeight = node.children.reduce((sum, child) => sum + subtreeHeight(child), 0) + childGap * (node.children.length - 1);
+        let cursor = y - blockHeight / 2;
+        node.children.forEach(child => {
+          const span = subtreeHeight(child);
+          placeNode(child, node, depth + 1, side, cursor + span / 2);
+          cursor += span + childGap;
+        });
+      }
+
+      const padding = 96;
+      const getBounds = () => nodes.reduce((box, node) => {
+        const size = measure(node.title, node.depth);
+        const extra = node.children && node.children.length ? 28 : 0;
+        return {
+          minX: Math.min(box.minX, node.x - size.w / 2 - extra),
+          maxX: Math.max(box.maxX, node.x + size.w / 2 + extra),
+          minY: Math.min(box.minY, node.y - size.h / 2 - extra),
+          maxY: Math.max(box.maxY, node.y + size.h / 2 + extra)
+        };
+      }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+      const bounds = getBounds();
+      const shiftX = padding - bounds.minX;
+      const shiftY = padding - bounds.minY;
+      nodes.forEach(node => {
+        node.x += shiftX;
+        node.y += shiftY;
+      });
+      nodes.forEach(node => {
+        const saved = manualPositions[node.id] || transientPositions?.[node.id];
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+          const size = measure(node.title, node.depth);
+          node.x = Math.max(size.w / 2 + 30, saved.x);
+          node.y = Math.max(size.h / 2 + 30, saved.y);
+        }
+      });
+      resolveOverlaps(nodes);
+      const finalBounds = getBounds();
+
+      return {
+        nodes,
+        links,
+        width: Math.ceil(Math.max(finalBounds.maxX + padding, wrap.clientWidth || 0)),
+        height: Math.ceil(Math.max(finalBounds.maxY + padding, wrap.clientHeight || 0))
+      };
+    }
+
+    function rectFor(node, gap = 18) {
+      const size = measure(node.title, node.depth);
+      return {
+        left: node.x - size.w / 2 - gap,
+        right: node.x + size.w / 2 + gap,
+        top: node.y - size.h / 2 - gap,
+        bottom: node.y + size.h / 2 + gap
+      };
+    }
+
+    function overlaps(a, b) {
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+
+    function resolveOverlaps(nodes) {
+      const ordered = [...nodes].sort((a, b) => {
+        if (a.id === draggedNodeId) return -1;
+        if (b.id === draggedNodeId) return 1;
+        if (protectedPositionIds.has(a.id) && !protectedPositionIds.has(b.id)) return -1;
+        if (!protectedPositionIds.has(a.id) && protectedPositionIds.has(b.id)) return 1;
+        return a.y - b.y || a.x - b.x;
+      });
+      for (let pass = 0; pass < 8; pass += 1) {
+        let moved = false;
+        for (let i = 0; i < ordered.length; i += 1) {
+          for (let j = i + 1; j < ordered.length; j += 1) {
+            const first = ordered[i];
+            const second = ordered[j];
+            const firstRect = rectFor(first);
+            const secondRect = rectFor(second);
+            if (!overlaps(firstRect, secondRect)) continue;
+
+            const verticalPush = firstRect.bottom - secondRect.top + 14;
+            const horizontalPush = firstRect.right - secondRect.left + 14;
+            if (Math.abs(first.x - second.x) < Math.abs(first.y - second.y) || verticalPush <= horizontalPush) {
+              second.y += verticalPush;
+            } else {
+              second.x += first.x <= second.x ? horizontalPush : -horizontalPush;
+              const size = measure(second.title, second.depth);
+              second.x = Math.max(size.w / 2 + 30, second.x);
+            }
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
+
+    function path(link) {
+      const s = link.source;
+      const t = link.target;
+      const dx = Math.abs(t.x - s.x) * .48;
+      return `M ${s.x} ${s.y} C ${s.x + (t.x > s.x ? dx : -dx)} ${s.y}, ${t.x - (t.x > s.x ? dx : -dx)} ${t.y}, ${t.x} ${t.y}`;
+    }
+
+    function textLines(text, maxChars = 12) {
+      const chars = Array.from(text);
+      const lines = [];
+      let line = "";
+      chars.forEach(char => {
+        if (line.length >= maxChars && /[：，、\s]/.test(char) === false) {
+          lines.push(line);
+          line = char;
+        } else {
+          line += char;
+        }
+      });
+      if (line) lines.push(line);
+      return lines.slice(0, 2);
+    }
+
+    function nodeMatches(node) {
+      const keyword = getActiveKeyword();
+      if (!keyword) return true;
+      const hay = nodeText(node);
+      return keyword.terms.some(term => hay.includes(term.toLowerCase()));
+    }
+
+    function render() {
+      const tree = visibleTree(data);
+      const { nodes, links, width, height } = layout(tree);
+      visibleNodePositions = Object.fromEntries(nodes.map(node => [node.id, { x: node.x, y: node.y }]));
+      transientPositions = null;
+      protectedPositionIds = new Set();
+      const matches = new Set();
+      if (state.keyword) walk(data, node => { if (nodeMatches(node)) matches.add(node.id); });
+
+      svg.innerHTML = "";
+      svg.setAttribute("width", width);
+      svg.setAttribute("height", height);
+      svg.style.width = `${width}px`;
+      svg.style.height = `${height}px`;
+      const linkGroup = make("g");
+      const nodeGroup = make("g");
+      svg.append(linkGroup, nodeGroup);
+
+      const linkElements = [];
+      links.forEach(link => {
+        const p = make("path", { class: "link", d: path(link) });
+        linkGroup.appendChild(p);
+        linkElements.push({ link, element: p });
+      });
+
+      nodes.forEach(node => {
+        const size = measure(node.title, node.depth);
+        const group = make("g", {
+          class: [
+            "node-card",
+            node.id === state.activeId ? "active" : "",
+            state.keyword && !matches.has(node.id) ? "dimmed" : "",
+            state.keyword && matches.has(node.id) ? "match" : ""
+          ].join(" "),
+          transform: `translate(${node.x - size.w / 2},${node.y - size.h / 2})`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": node.title
+        });
+        const rect = make("rect", {
+          width: size.w,
+          height: size.h,
+          rx: 8,
+          fill: colorForLevel(node.depth)
+        });
+        group.appendChild(rect);
+
+        const lines = textLines(node.title, node.depth === 0 ? 10 : 12);
+        lines.forEach((line, i) => {
+          const text = make("text", { x: size.w / 2, y: lines.length === 1 ? 29 : 23 + i * 18, "text-anchor": "middle" });
+          text.textContent = line;
+          group.appendChild(text);
+        });
+        const meta = make("text", { class: "meta", x: size.w / 2, y: size.h - 12, "text-anchor": "middle" });
+        meta.textContent = node.tag || "";
+        group.appendChild(meta);
+
+        const original = findNode(node.id);
+        if (original.children && original.children.length) {
+          const dotX = node.side === -1 ? -9 : size.w + 9;
+          const toggleButton = make("g", {
+            class: "toggle-button",
+            tabindex: "0",
+            role: "button",
+            "aria-label": `${state.collapsed.has(node.id) ? "展开" : "收起"}${node.title}`
+          });
+          const hit = make("rect", {
+            class: "toggle-hit",
+            x: dotX - 18,
+            y: size.h / 2 - 18,
+            width: 36,
+            height: 36,
+            rx: 18
+          });
+          const dot = make("circle", { class: "collapse-dot", cx: dotX, cy: size.h / 2, r: 10 });
+          const mark = make("text", { x: dotX, y: size.h / 2 + 4, "text-anchor": "middle", "font-size": "14", "font-weight": "800", fill: "#42505a" });
+          mark.textContent = state.collapsed.has(node.id) ? "+" : "−";
+          toggleButton.append(hit, dot, mark);
+          toggleButton.addEventListener("pointerdown", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggle(node.id);
+          });
+          toggleButton.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              event.stopPropagation();
+              toggle(node.id);
+            }
+          });
+          group.appendChild(toggleButton);
+        }
+
+        group.addEventListener("pointerdown", event => {
+          if (event.target.closest(".toggle-button")) return;
+          event.stopPropagation();
+          activeNodeDrag = {
+            node,
+            group,
+            size,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: node.x,
+            originY: node.y,
+            moved: false,
+            pointerId: event.pointerId,
+            linkElements
+          };
+          group.setPointerCapture(event.pointerId);
+        });
+        group.addEventListener("pointermove", event => {
+          if (!activeNodeDrag || activeNodeDrag.node.id !== node.id) return;
+          const dx = event.clientX - activeNodeDrag.startX;
+          const dy = event.clientY - activeNodeDrag.startY;
+          if (Math.abs(dx) + Math.abs(dy) > 4) {
+            activeNodeDrag.moved = true;
+            draggedNodeId = node.id;
+            group.classList.add("dragging");
+          }
+          if (!activeNodeDrag.moved) return;
+          node.x = Math.max(activeNodeDrag.size.w / 2 + 30, activeNodeDrag.originX + dx);
+          node.y = Math.max(activeNodeDrag.size.h / 2 + 30, activeNodeDrag.originY + dy);
+          manualPositions[node.id] = {
+            x: Math.round(node.x),
+            y: Math.round(node.y)
+          };
+          group.setAttribute("transform", `translate(${node.x - activeNodeDrag.size.w / 2},${node.y - activeNodeDrag.size.h / 2})`);
+          const nextWidth = Math.max(Number(svg.getAttribute("width")), node.x + activeNodeDrag.size.w + 160);
+          const nextHeight = Math.max(Number(svg.getAttribute("height")), node.y + activeNodeDrag.size.h + 160);
+          svg.setAttribute("width", nextWidth);
+          svg.setAttribute("height", nextHeight);
+          svg.style.width = `${nextWidth}px`;
+          svg.style.height = `${nextHeight}px`;
+          activeNodeDrag.linkElements.forEach(({ link, element }) => {
+            element.setAttribute("d", path(link));
+          });
+        });
+        group.addEventListener("pointerup", event => {
+          if (!activeNodeDrag || activeNodeDrag.node.id !== node.id) return;
+          const shouldRender = activeNodeDrag.moved;
+          if (shouldRender) saveManualPositions();
+          group.classList.remove("dragging");
+          group.releasePointerCapture(event.pointerId);
+          activeNodeDrag = null;
+          if (shouldRender) render();
+        });
+        group.addEventListener("pointercancel", () => {
+          group.classList.remove("dragging");
+          activeNodeDrag = null;
+        });
+        group.addEventListener("click", () => {
+          if (draggedNodeId === node.id) {
+            draggedNodeId = null;
+            return;
+          }
+          state.activeId = node.id;
+          renderDetail(findNode(node.id));
+          render();
+        });
+        group.addEventListener("dblclick", event => {
+          event.stopPropagation();
+          toggle(node.id);
+        });
+        group.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            state.activeId = node.id;
+            renderDetail(findNode(node.id));
+            render();
+          }
+        });
+        nodeGroup.appendChild(group);
+      });
+    }
+
+    function renderDetail(node) {
+      const parent = findParent(node.id);
+      const parentButton = parent ? `<div><div class="section-title">父节点</div><div class="chips"><button class="chip" type="button" data-node-id="${escapeHtml(parent.id)}">${escapeHtml(parent.title)}</button></div></div>` : "";
+      const children = (node.children || []).map(child => `<button class="chip" type="button" data-node-id="${escapeHtml(child.id)}">${escapeHtml(child.title)}</button>`).join("");
+      detail.innerHTML = `
+        <span class="badge">${escapeHtml(node.tag || "要点")}</span>
+        <h2>${escapeHtml(node.title)}</h2>
+        <p class="summary">${escapeHtml(node.summary || "点击其他节点查看对应内容。")}</p>
+        ${parentButton}
+        ${node.bullets?.length ? `<div><div class="section-title">要点</div><ul>${node.bullets.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>` : ""}
+        ${node.quotes?.length ? `<div><div class="section-title">重要原文</div>${node.quotes.map(q => `<blockquote>${escapeHtml(q)}</blockquote>`).join("")}</div>` : ""}
+        ${children ? `<div><div class="section-title">下级分支</div><div class="chips">${children}</div></div>` : ""}
+      `;
+      detail.querySelectorAll("[data-node-id]").forEach(button => {
+        button.addEventListener("click", () => focusBranch(button.dataset.nodeId));
+      });
+    }
+
+    function renderKeywordResults(keyword, matches) {
+      const buttons = matches.map(node => `<button class="chip" type="button" data-node-id="${escapeHtml(node.id)}">${escapeHtml(node.title)}</button>`).join("");
+      detail.innerHTML = `
+        <span class="badge">关键词</span>
+        <h2>${escapeHtml(keyword.label)}</h2>
+        <p class="summary">下面是和这个关键词相关的章节。点击任意章节，会在左侧脑图中展开它，并把节点滚动到视图中央。</p>
+        <div><div class="section-title">相关章节</div><div class="chips">${buttons || "<span class=\"chip\">没有找到相关章节</span>"}</div></div>
+      `;
+      detail.querySelectorAll("[data-node-id]").forEach(button => {
+        button.addEventListener("click", () => focusBranch(button.dataset.nodeId));
+      });
+    }
+
+    function applyKeyword(key) {
+      state.keyword = key;
+      keywordSelect.value = key;
+      if (!key) {
+        renderDetail(findNode(state.activeId) || data);
+        render();
+        return;
+      }
+      const keyword = getActiveKeyword();
+      const matches = getKeywordMatches(keyword);
+      matches.forEach(node => {
+        ancestorIds(node.id).forEach(ancestorId => state.collapsed.delete(ancestorId));
+      });
+      if (matches[0]) state.activeId = matches[0].id;
+      renderKeywordResults(keyword, matches);
+      render();
+      if (matches[0]) requestAnimationFrame(() => centerNodeInView(matches[0].id));
+    }
+
+    function focusBranch(id) {
+      const node = findNode(id);
+      if (!node) return;
+      state.keyword = "";
+      keywordSelect.value = "";
+      transientPositions = { ...visibleNodePositions };
+      protectedPositionIds = new Set(Object.keys(visibleNodePositions));
+      ancestorIds(id).forEach(ancestorId => state.collapsed.delete(ancestorId));
+      if (node.children && node.children.length) state.collapsed.delete(id);
+      state.activeId = id;
+      renderDetail(node);
+      render();
+      requestAnimationFrame(() => centerNodeInView(id));
+    }
+
+    function centerNodeInView(id) {
+      const position = visibleNodePositions[id];
+      if (!position) return;
+      const maxLeft = Math.max(0, svg.clientWidth - wrap.clientWidth);
+      const maxTop = Math.max(0, svg.clientHeight - wrap.clientHeight);
+      wrap.scrollLeft = Math.max(0, Math.min(maxLeft, position.x - wrap.clientWidth / 2));
+      wrap.scrollTop = Math.max(0, Math.min(maxTop, position.y - wrap.clientHeight / 2));
+    }
+
+    function toggle(id) {
+      const node = findNode(id);
+      if (!node.children || !node.children.length) return;
+      if (state.collapsed.has(id)) state.collapsed.delete(id);
+      else state.collapsed.add(id);
+      state.activeId = id;
+      renderDetail(node);
+      render();
+    }
+
+    function make(name, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+      return el;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function centerView() {
+      wrap.scrollLeft = (svg.clientWidth - wrap.clientWidth) / 2;
+      wrap.scrollTop = (svg.clientHeight - wrap.clientHeight) / 2;
+    }
+
+    keywordOptions.forEach(option => {
+      const item = document.createElement("option");
+      item.value = option.key;
+      item.textContent = option.label;
+      keywordSelect.appendChild(item);
+    });
+
+    keywordSelect.addEventListener("change", event => {
+      applyKeyword(event.target.value);
+    });
+
+    document.querySelector("#expandAll").addEventListener("click", () => {
+      state.collapsed.clear();
+      render();
+      requestAnimationFrame(() => {
+        wrap.scrollTop = 0;
+      });
+    });
+
+    document.querySelector("#collapseAll").addEventListener("click", () => {
+      state.keyword = "";
+      keywordSelect.value = "";
+      state.collapsed = collapseToFirstLevel();
+      state.activeId = "root";
+      renderDetail(data);
+      render();
+    });
+
+    document.querySelector("#resetView").addEventListener("click", centerView);
+
+    document.querySelector("#resetLayout").addEventListener("click", () => {
+      manualPositions = {};
+      localStorage.removeItem(POSITION_STORAGE_KEY);
+      draggedNodeId = null;
+      activeNodeDrag = null;
+      render();
+      requestAnimationFrame(centerView);
+    });
+
+    let drag = null;
+    wrap.addEventListener("pointerdown", event => {
+      if (event.target.closest(".node-card")) return;
+      drag = { x: event.clientX, y: event.clientY, left: wrap.scrollLeft, top: wrap.scrollTop };
+      wrap.classList.add("dragging");
+      wrap.setPointerCapture(event.pointerId);
+    });
+    wrap.addEventListener("pointermove", event => {
+      if (!drag) return;
+      wrap.scrollLeft = drag.left - (event.clientX - drag.x);
+      wrap.scrollTop = drag.top - (event.clientY - drag.y);
+    });
+    wrap.addEventListener("pointerup", () => {
+      drag = null;
+      wrap.classList.remove("dragging");
+    });
+
+    renderDetail(data);
+    render();
+    requestAnimationFrame(centerView);
+  </script>
+</body>
+</html>
